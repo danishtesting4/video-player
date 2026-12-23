@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Player</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #181b22;
+      --panel-2: #1f2430;
+      --text: #eef2f7;
+      --muted: #a6afbd;
+      --accent: #6aa6ff;
+      --accent-2: #8b7dff;
+      --border: #2a3140;
+      --danger: #ff7a7a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(106, 166, 255, 0.18), transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, rgba(139, 125, 255, 0.14), transparent 55%),
+        var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(100%, 980px);
+    }
+
+    header {
+      margin-bottom: 18px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-block p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      background: #262c3a;
+      border-color: #3a4458;
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #08111f;
+    }
+
+    .btn.primary:hover {
+      filter: brightness(1.05);
+    }
+
+    .player-card {
+      background: rgba(24, 27, 34, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(6px);
+    }
+
+    .drop-zone {
+      position: relative;
+      background: #0a0c10;
+      min-height: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .drop-zone.dragover::after {
+      content: "Drop video to play";
+      position: absolute;
+      inset: 16px;
+      border: 2px dashed var(--accent);
+      border-radius: 12px;
+      background: rgba(106, 166, 255, 0.1);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 600;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .drop-zone.has-video {
+      cursor: default;
+      min-height: 0;
+    }
+
+    video {
+      width: 100%;
+      max-height: 72vh;
+      display: none;
+      background: #000;
+    }
+
+    .drop-zone.has-video video {
+      display: block;
+    }
+
+    .placeholder {
+      text-align: center;
+      padding: 48px 24px;
+      max-width: 520px;
+      pointer-events: none;
+    }
+
+    .drop-zone.has-video .placeholder {
+      display: none;
+    }
+
+    .icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 20px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(106,166,255,0.25), rgba(139,125,255,0.25));
+      border: 1px solid rgba(106,166,255,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #b9d4ff;
+    }
+
+    .icon svg {
+      width: 34px;
+      height: 34px;
+      display: block;
+    }
+
+    .placeholder h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .placeholder p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .placeholder .hint {
+      margin-top: 18px;
+      font-size: 13px;
+      color: #8d97a8;
+    }
+
+    .meta {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-top: 1px solid var(--border);
+      background: #151821;
+      flex-wrap: wrap;
+    }
+
+    .file-info {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .file-label {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 60vw;
+    }
+
+    .file-name.empty {
+      color: #7f8898;
+      font-weight: 400;
+    }
+
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status.error { color: var(--danger); }
+
+    .url-row {
+      padding: 0 18px 16px;
+      background: #151821;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .url-row label {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .url-input {
+      flex: 1;
+      min-width: 180px;
+      background: #0f1218;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .url-input:focus {
+      border-color: #4f6ea8;
+      box-shadow: 0 0 0 3px rgba(106, 166, 255, 0.12);
+    }
+
+    .url-input::placeholder { color: #6f7888; }
+
+    footer {
+      margin-top: 14px;
+      color: #7f8898;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    input[type="file"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 1px, 1px);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 14px; }
+      .drop-zone { min-height: 300px; }
+      .meta { padding: 12px 14px; }
+      .url-row { padding: 0 14px 14px; }
+      .file-name { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-block">
+        <h1>Video Player</h1>
+        <p>Drop a video file here or choose one from your device. It plays locally in your browser.</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="clearBtn" type="button" title="Clear the current video">Clear</button>
+        <label class="btn primary" for="fileInput" title="Choose a video file">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 16V4m0 0 4 4m-4-4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 20h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          Choose video
+        </label>
+        <input id="fileInput" type="file" accept="video/*">
+      </div>
+    </header>
+
+    <main class="player-card">
+      <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Drop a video file here or press Enter to choose a file">
+        <video id="video" controls playsinline preload="metadata"></video>
+        <div class="placeholder" id="placeholder">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M8 7.5v9l8-4.5L8 7.5Z" fill="currentColor"/>
+              <rect x="2.75" y="4.75" width="18.5" height="14.5" rx="3.25" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <h2>Drop a video to play</h2>
+          <p>Drag and drop a video file anywhere in this area, or click <strong>Choose video</strong>. Your file stays on your device.</p>
+          <p class="hint">Supports common formats your browser can play (MP4, WebM, MOV, and more).</p>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="file-info">
+          <span class="file-label">Now playing:</span>
+          <span class="file-name empty" id="fileName">No video loaded</span>
+        </div>
+        <div class="status" id="status">Ready</div>
+      </div>
+
+      <div class="url-row">
+        <label for="urlInput">Or load from URL:</label>
+        <input class="url-input" id="urlInput" type="url" placeholder="https://example.com/video.mp4" autocomplete="off" spellcheck="false">
+        <button class="btn" id="loadUrlBtn" type="button">Load URL</button>
+      </div>
+    </main>
+
+    <footer>
+      Runs entirely in your browser. No files are uploaded.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      const video = document.getElementById('video');
+      const fileNameEl = document.getElementById('fileName');
+      const statusEl = document.getElementById('status');
+      const clearBtn = document.getElementById('clearBtn');
+      const urlInput = document.getElementById('urlInput');
+      const loadUrlBtn = document.getElementById('loadUrlBtn');
+
+      let currentObjectUrl = null;
+
+      function setStatus(message, isError) {
+        statusEl.textContent = message;
+        statusEl.classList.toggle('error', Boolean(isError));
+      }
+
+      function setFileName(name) {
+        if (name) {
+          fileNameEl.textContent = name;
+          fileNameEl.classList.remove('empty');
+          fileNameEl.title = name;
+        } else {
+          fileNameEl.textContent = 'No video loaded';
+          fileNameEl.classList.add('empty');
+          fileNameEl.title = '';
+        }
+      }
+
+      function revokeObjectUrl() {
+        if (currentObjectUrl) {
+          URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = null;
+        }
+      }
+
+      function showVideo() {
+        dropZone.classList.add('has-video');
+      }
+
+      function hideVideo() {
+        dropZone.classList.remove('has-video');
+      }
+
+      function loadFile(file) {
+        if (!file) return;
+        if (!file.type.startsWith('video/') && !looksLikeVideo(file.name)) {
+          setStatus('That file does not look like a video.', true);
+          return;
+        }
+
+        revokeObjectUrl();
+        currentObjectUrl = URL.createObjectURL(file);
+        video.src = currentObjectUrl;
+        video.load();
+        showVideo();
+        setFileName(file.name);
+        setStatus('Loading ' + formatBytes(file.size) + '...');
+        video.play().catch(function () {
+          // Autoplay may be blocked; controls are available.
+        });
+      }
+
+      function loadUrl(url) {
+        const trimmed = (url || '').trim();
+        if (!trimmed) {
+          setStatus('Enter a video URL first.', true);
+          return;
+        }
+
+        revokeObjectUrl();
+        video.src = trimmed;
+        video.load();
+        showVideo();
+        setFileName(trimmed);
+        setStatus('Loading from URL...');
+        video.play().catch(function () {
+          // Autoplay may be blocked; controls are available.
+        });
+      }
+
+      function clearVideo() {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        revokeObjectUrl();
+        hideVideo();
+        setFileName('');
+        setStatus('Ready');
+        fileInput.value = '';
+      }
+
+      function looksLikeVideo(name) {
+        return /\.(mp4|webm|ogg|ogv|mov|m4v|mkv|avi)$/i.test(name || '');
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes < 0) return '';
+        var units = ['B', 'KB', 'MB', 'GB'];
+        var i = 0;
+        var n = bytes;
+        while (n >= 1024 && i < units.length - 1) {
+          n /= 1024;
+          i += 1;
+        }
+        var precision = i === 0 ? 0 : (n < 10 ? 1 : 0);
+        return n.toFixed(precision) + ' ' + units[i];
+      }
+
+      // File input
+      fileInput.addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        loadFile(file);
+      });
+
+      // Click placeholder area to open picker (when no video loaded)
+      dropZone.addEventListener('click', function (e) {
+        if (dropZone.classList.contains('has-video')) return;
+        if (e.target.closest('video')) return;
+        fileInput.click();
+      });
+
+      // Keyboard activation for the drop zone
+      dropZone.addEventListener('keydown', function (e) {
+        if (dropZone.classList.contains('has-video')) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      // Drag and drop
+      ['dragenter', 'dragover'].forEach(function (eventName) {
+        dropZone.addEventListener(eventName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.add('dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(function (eventName) {
+        dropZone.addEventListener(eventName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.classList.remove('dragover');
+        });
+      });
+
+      dropZone.addEventListener('drop', function (e) {
+        var files = e.dataTransfer && e.dataTransfer.files;
+        var file = files && files[0];
+        if (file) loadFile(file);
+      });
+
+      // Also allow dropping anywhere on the page
+      window.addEventListener('dragover', function (e) { e.preventDefault(); });
+      window.addEventListener('drop', function (e) {
+        if (dropZone.contains(e.target)) return;
+        e.preventDefault();
+        var files = e.dataTransfer && e.dataTransfer.files;
+        var file = files && files[0];
+        if (file) loadFile(file);
+      });
+
+      // URL loading
+      loadUrlBtn.addEventListener('click', function () {
+        loadUrl(urlInput.value);
+      });
+
+      urlInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          loadUrl(urlInput.value);
+        }
+      });
+
+      // Clear
+      clearBtn.addEventListener('click', clearVideo);
+
+      // Video events
+      video.addEventListener('loadedmetadata', function () {
+        var duration = isFinite(video.duration) ? formatTime(video.duration) : '';
+        setStatus(duration ? ('Loaded • ' + duration) : 'Loaded');
+      });
+
+      video.addEventListener('playing', function () {
+        var duration = isFinite(video.duration) ? formatTime(video.duration) : '';
+        setStatus(duration ? ('Playing • ' + duration) : 'Playing');
+      });
+
+      video.addEventListener('pause', function () {
+        if (video.src) setStatus('Paused');
+      });
+
+      video.addEventListener('ended', function () {
+        setStatus('Ended');
+      });
+
+      video.addEventListener('error', function () {
+        if (!video.src) return;
+        setStatus('Could not load this video. The format may not be supported or the URL may be inaccessible.', true);
+      });
+
+      function formatTime(seconds) {
+        var s = Math.max(0, Math.floor(seconds));
+        var h = Math.floor(s / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        var sec = s % 60;
+        if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+        return m + ':' + String(sec).padStart(2, '0');
+      }
+
+      // Load from ?src= query parameter
+      var params = new URLSearchParams(window.location.search);
+      var src = params.get('src');
+      if (src) {
+        urlInput.value = src;
+        loadUrl(src);
+      }
+    })();
+  </script>
+</body>
+</html>
