@@ -3,16 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Video</title>
+  <title>Dexter: Resurrection</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
       background: #000;
-      overflow: hidden;
       color: #fff;
-      font-family: system-ui, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      background: rgba(20,20,20,0.95);
+      border-bottom: 1px solid #2a2a2a;
+      z-index: 2;
+    }
+    .title {
+      font-size: 14px;
+      color: #bbb;
+      margin-right: 6px;
+      white-space: nowrap;
+    }
+    .ep-btn {
+      appearance: none;
+      border: 1px solid #444;
+      background: #1a1a1a;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .ep-btn:hover { background: #2a2a2a; }
+    .ep-btn.active {
+      background: #e50914;
+      border-color: #e50914;
+      color: #fff;
+    }
+    .spacer { flex: 1; }
+    .open-link {
+      color: #9cf;
+      font-size: 13px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .open-link:hover { text-decoration: underline; }
+    .player {
+      flex: 1;
+      min-height: 0;
+      background: #000;
     }
     video {
       width: 100%;
@@ -20,37 +69,78 @@
       display: block;
       background: #000;
     }
-    .fallback {
-      position: fixed;
-      left: 12px;
-      bottom: 12px;
-      z-index: 2;
-      font-size: 14px;
-      background: rgba(0,0,0,0.6);
-      padding: 8px 10px;
-      border-radius: 8px;
+    @media (max-width: 640px) {
+      .title { display: none; }
+      .topbar { gap: 8px; padding: 8px; }
+      .ep-btn { padding: 8px 10px; font-size: 13px; }
     }
-    .fallback a { color: #9cf; }
   </style>
 </head>
 <body>
-  <video id="video" controls autoplay playsinline preload="metadata">
-    <source id="videoSource" src="https://t-kz7hzu6n.go.altare.global/video.mp4" type="video/mp4">
-    Your browser can’t play this video inline.
-  </video>
-  <div class="fallback">Can’t play? <a id="openLink" href="https://t-kz7hzu6n.go.altare.global/video.mp4" target="_blank" rel="noopener">Open/download the video</a></div>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title">Dexter: Resurrection</div>
+      <button class="ep-btn" id="btn-ep9" data-ep="ep9">Episode 9</button>
+      <button class="ep-btn active" id="btn-ep10" data-ep="ep10">Episode 10</button>
+      <div class="spacer"></div>
+      <a class="open-link" id="openLink" href="https://t-kz7hzu6n.go.altare.global/video.mp4" target="_blank" rel="noopener">Open/download</a>
+    </div>
+    <div class="player">
+      <video id="video" controls autoplay playsinline preload="metadata">
+        <source id="videoSource" src="https://t-kz7hzu6n.go.altare.global/video.mp4" type="video/mp4">
+        Your browser can’t play this video inline. Use the open/download link above.
+      </video>
+    </div>
+  </div>
   <script>
     (function () {
-      var params = new URLSearchParams(window.location.search);
-      var src = params.get("src");
-      if (src) {
-        var video = document.getElementById("video");
-        var source = document.getElementById("videoSource");
-        var link = document.getElementById("openLink");
-        source.src = src;
-        link.href = src;
+      var episodes = {
+        ep9: {
+          label: 'Episode 9',
+          src: 'https://t-kz7hzu6n.go.altare.global/episode9.mp4'
+        },
+        ep10: {
+          label: 'Episode 10',
+          src: 'https://t-kz7hzu6n.go.altare.global/video.mp4'
+        }
+      };
+
+      var video = document.getElementById('video');
+      var source = document.getElementById('videoSource');
+      var openLink = document.getElementById('openLink');
+      var btn9 = document.getElementById('btn-ep9');
+      var btn10 = document.getElementById('btn-ep10');
+
+      function setActive(epKey) {
+        var ep = episodes[epKey];
+        if (!ep) return;
+        source.src = ep.src;
+        openLink.href = ep.src;
         video.load();
         video.play().catch(function () {});
+        btn9.classList.toggle('active', epKey === 'ep9');
+        btn10.classList.toggle('active', epKey === 'ep10');
+        var url = new URL(window.location.href);
+        url.searchParams.set('ep', epKey === 'ep9' ? '9' : '10');
+        history.replaceState(null, '', url.toString());
+        document.title = 'Dexter: Resurrection - ' + ep.label;
+      }
+
+      btn9.addEventListener('click', function () { setActive('ep9'); });
+      btn10.addEventListener('click', function () { setActive('ep10'); });
+
+      var params = new URLSearchParams(window.location.search);
+      var ep = params.get('ep');
+      var src = params.get('src');
+      if (src) {
+        source.src = src;
+        openLink.href = src;
+        video.load();
+        video.play().catch(function () {});
+      } else if (ep === '9') {
+        setActive('ep9');
+      } else {
+        setActive('ep10');
       }
     })();
   </script>
