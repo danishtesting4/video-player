@@ -87,7 +87,8 @@
     </div>
     <div class="player">
       <video id="video" controls autoplay playsinline preload="metadata">
-        <source id="videoSource" src="https://t-kz7hzu6n.go.altare.global/video.mp4" type="video/mp4">
+        <source id="videoSourceMp4" src="https://t-kz7hzu6n.go.altare.global/video.mp4" type="video/mp4">
+        <source id="videoSourceWebm" src="https://t-kz7hzu6n.go.altare.global/video.webm" type="video/webm">
         Your browser can’t play this video inline. Use the open/download link above.
       </video>
     </div>
@@ -97,16 +98,19 @@
       var episodes = {
         ep9: {
           label: 'Episode 9',
-          src: 'https://t-kz7hzu6n.go.altare.global/episode9.mp4'
+          mp4: 'https://t-kz7hzu6n.go.altare.global/episode9.mp4',
+          webm: ''
         },
         ep10: {
           label: 'Episode 10',
-          src: 'https://t-kz7hzu6n.go.altare.global/video.mp4'
+          mp4: 'https://t-kz7hzu6n.go.altare.global/video.mp4',
+          webm: 'https://t-kz7hzu6n.go.altare.global/video.webm'
         }
       };
 
       var video = document.getElementById('video');
-      var source = document.getElementById('videoSource');
+      var sourceMp4 = document.getElementById('videoSourceMp4');
+      var sourceWebm = document.getElementById('videoSourceWebm');
       var openLink = document.getElementById('openLink');
       var btn9 = document.getElementById('btn-ep9');
       var btn10 = document.getElementById('btn-ep10');
@@ -114,14 +118,24 @@
       function setActive(epKey) {
         var ep = episodes[epKey];
         if (!ep) return;
-        source.src = ep.src;
-        openLink.href = ep.src;
+        sourceMp4.src = ep.mp4 || '';
+        sourceMp4.type = 'video/mp4';
+        if (ep.webm) {
+          sourceWebm.src = ep.webm;
+          sourceWebm.type = 'video/webm';
+          sourceWebm.removeAttribute('style');
+        } else {
+          sourceWebm.removeAttribute('src');
+          sourceWebm.type = 'video/webm';
+        }
+        openLink.href = ep.mp4 || ep.webm || '#';
         video.load();
         video.play().catch(function () {});
         btn9.classList.toggle('active', epKey === 'ep9');
         btn10.classList.toggle('active', epKey === 'ep10');
         var url = new URL(window.location.href);
         url.searchParams.set('ep', epKey === 'ep9' ? '9' : '10');
+        url.searchParams.delete('src');
         history.replaceState(null, '', url.toString());
         document.title = 'Dexter: Resurrection - ' + ep.label;
       }
@@ -133,7 +147,9 @@
       var ep = params.get('ep');
       var src = params.get('src');
       if (src) {
-        source.src = src;
+        sourceMp4.src = src;
+        sourceMp4.type = 'video/mp4';
+        sourceWebm.removeAttribute('src');
         openLink.href = src;
         video.load();
         video.play().catch(function () {});
