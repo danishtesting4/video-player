@@ -21,14 +21,18 @@
   </style>
 </head>
 <body>
-  <video id="video" src="https://t-kz7hzu6n.go.altare.global/video.mp4" controls autoplay playsinline preload="auto"></video>
+  <video id="video" controls autoplay playsinline preload="metadata">
+    <source id="videoSource" src="https://t-kz7hzu6n.go.altare.global/video.mp4" type="video/mp4">
+  </video>
   <script>
     (function () {
       var params = new URLSearchParams(window.location.search);
       var src = params.get("src");
       if (src) {
         var video = document.getElementById("video");
-        video.src = src;
+        var source = document.getElementById("videoSource");
+        source.src = src;
+        video.load();
         video.play().catch(function () {});
       }
     })();
