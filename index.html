@@ -14,7 +14,11 @@
       font-family: system-ui, -apple-system, sans-serif;
       overflow: hidden;
     }
-    .wrap { height: 100%; display: flex; flex-direction: column; }
+    .wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
     .topbar {
       display: flex;
       gap: 10px;
@@ -23,9 +27,13 @@
       background: rgba(20,20,20,0.95);
       border-bottom: 1px solid #2a2a2a;
       z-index: 2;
-      flex-wrap: wrap;
     }
-    .title { font-size: 14px; color: #bbb; margin-right: 6px; white-space: nowrap; }
+    .title {
+      font-size: 14px;
+      color: #bbb;
+      margin-right: 6px;
+      white-space: nowrap;
+    }
     .ep-btn {
       appearance: none;
       border: 1px solid #444;
@@ -37,13 +45,31 @@
       font-size: 14px;
     }
     .ep-btn:hover { background: #2a2a2a; }
-    .ep-btn.active { background: #e50914; border-color: #e50914; color: #fff; }
+    .ep-btn.active {
+      background: #e50914;
+      border-color: #e50914;
+      color: #fff;
+    }
     .spacer { flex: 1; }
-    .open-link { color: #9cf; font-size: 13px; text-decoration: none; white-space: nowrap; }
+    .open-link {
+      color: #9cf;
+      font-size: 13px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
     .open-link:hover { text-decoration: underline; }
-    .player { flex: 1; min-height: 0; background: #000; }
-    video { width: 100%; height: 100%; display: block; background: #000; }
-    @media (max-width: 700px) {
+    .player {
+      flex: 1;
+      min-height: 0;
+      background: #000;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000;
+    }
+    @media (max-width: 640px) {
       .title { display: none; }
       .topbar { gap: 8px; padding: 8px; }
       .ep-btn { padding: 8px 10px; font-size: 13px; }
@@ -55,7 +81,6 @@
     <div class="topbar">
       <div class="title">Dexter: Resurrection</div>
       <button class="ep-btn" id="btn-ep9" data-ep="ep9">Episode 9</button>
-      <button class="ep-btn" id="btn-ep9-4k" data-ep="ep9-4k">Episode 9 (4K)</button>
       <button class="ep-btn active" id="btn-ep10" data-ep="ep10">Episode 10</button>
       <div class="spacer"></div>
       <a class="open-link" id="openLink" href="https://t-kz7hzu6n.go.altare.global/video.mp4" target="_blank" rel="noopener">Open/download</a>
@@ -71,17 +96,12 @@
   <script>
     (function () {
       var episodes = {
-        'ep9': {
+        ep9: {
           label: 'Episode 9',
           mp4: 'https://t-kz7hzu6n.go.altare.global/episode9.mp4',
           webm: ''
         },
-        'ep9-4k': {
-          label: 'Episode 9 (4K)',
-          mp4: 'https://t-kz7hzu6n.go.altare.global/episode9-4k.mp4',
-          webm: ''
-        },
-        'ep10': {
+        ep10: {
           label: 'Episode 10',
           mp4: 'https://t-kz7hzu6n.go.altare.global/video.mp4',
           webm: 'https://t-kz7hzu6n.go.altare.global/video.webm'
@@ -93,7 +113,6 @@
       var sourceWebm = document.getElementById('videoSourceWebm');
       var openLink = document.getElementById('openLink');
       var btn9 = document.getElementById('btn-ep9');
-      var btn9k = document.getElementById('btn-ep9-4k');
       var btn10 = document.getElementById('btn-ep10');
 
       function setActive(epKey) {
@@ -111,19 +130,15 @@
         video.load();
         video.play().catch(function () {});
         btn9.classList.toggle('active', epKey === 'ep9');
-        btn9k.classList.toggle('active', epKey === 'ep9-4k');
         btn10.classList.toggle('active', epKey === 'ep10');
         var url = new URL(window.location.href);
-        if (epKey === 'ep9') url.searchParams.set('ep', '9');
-        else if (epKey === 'ep9-4k') url.searchParams.set('ep', '9-4k');
-        else url.searchParams.set('ep', '10');
+        url.searchParams.set('ep', epKey === 'ep9' ? '9' : '10');
         url.searchParams.delete('src');
         history.replaceState(null, '', url.toString());
         document.title = 'Dexter: Resurrection - ' + ep.label;
       }
 
       btn9.addEventListener('click', function () { setActive('ep9'); });
-      btn9k.addEventListener('click', function () { setActive('ep9-4k'); });
       btn10.addEventListener('click', function () { setActive('ep10'); });
 
       var params = new URLSearchParams(window.location.search);
@@ -138,8 +153,6 @@
         video.play().catch(function () {});
       } else if (ep === '9') {
         setActive('ep9');
-      } else if (ep === '9-4k' || ep === '94k') {
-        setActive('ep9-4k');
       } else {
         setActive('ep10');
       }
